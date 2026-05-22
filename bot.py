@@ -70,13 +70,15 @@ AI_ICON_URL = os.getenv("AI_ICON_URL", "https://raw.githubusercontent.com/oompla
 
 # Settings
 
-DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gemini-2.0-flash")
+DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gemini-2.5-flash")
 
 SYSTEM_PROMPT = os.getenv("SYSTEM_PROMPT", "Magic Ai")
 
 CONVERSATION_HINT = "[Reply to continue the conversation.]"
 
 DB_NAME = "chat_history.db"
+
+SUPPORTED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
 
 # Constants & Limits
 
@@ -442,7 +444,9 @@ async def process_ai_request(model: str, history: list, interaction: discord.Int
 
         # 3. Model & Vision Config
 
-        if model not in MODELS_CONFIG: model = DEFAULT_MODEL
+        if model not in MODELS_CONFIG:
+
+            model = DEFAULT_MODEL if DEFAULT_MODEL in MODELS_CONFIG else next(iter(MODELS_CONFIG), model)
 
         model_config = MODELS_CONFIG.get(model, {})
 
@@ -792,11 +796,9 @@ async def on_message(msg: discord.Message):
 
     if msg.attachments:
 
-        valid = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
-
         for att in msg.attachments:
 
-            if os.path.splitext(att.filename)[1].lower() in valid:
+            if os.path.splitext(att.filename)[1].lower() in SUPPORTED_IMAGE_EXTENSIONS:
 
                 image_url = att.url
 
@@ -834,17 +836,15 @@ async def ai_slash(interaction: discord.Interaction, prompt: str, model: str = N
 
     model = model or DEFAULT_MODEL
 
-    if model not in MODELS_CONFIG: model = DEFAULT_MODEL
+    if model not in MODELS_CONFIG:
 
-    
+        model = DEFAULT_MODEL if DEFAULT_MODEL in MODELS_CONFIG else next(iter(MODELS_CONFIG), model)
 
     image_url = None
 
-    if image and os.path.splitext(image.filename)[1].lower() in {'.jpg', '.jpeg', '.png', '.webp', '.gif'}:
+    if image and os.path.splitext(image.filename)[1].lower() in SUPPORTED_IMAGE_EXTENSIONS:
 
         image_url = image.url
-
-        
 
     history = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}]
 
